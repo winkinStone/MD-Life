@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "字典维护";
+    var grouped = (ViewBag.Grouped as Dictionary<string, List<DictionaryDto>>) ?? new();
+    var types = (ViewBag.Types as IReadOnlyList<string>) ?? DictTypes.All.ToList();
+    var labels = (ViewBag.TypeLabels as IReadOnlyDictionary<string, string>) ?? DictTypes.Labels;
+    var selected = (string?)ViewBag.SelectedType;
+}
+
+<div class="card">
+    <div class="card-header">字典类型</div>
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="@Url.Action("Index")" class="btn btn-sm @(string.IsNullOrEmpty(selected) ? "btn-primary" : "btn-outline-primary")">全部</a>
+            @foreach (var t in types)
+            {
+                var label = labels.TryGetValue(t, out var l) ? l : t;
+                <a href="@Url.Action("Index", new { type=t })" class="btn btn-sm @(selected == t ? "btn-primary" : "btn-outline-primary")">@label</a>
+            }
+            <a asp-action="Edit" class="btn btn-sm btn-success ms-auto">新增字典项</a>
+        </div>
+    </div>
+</div>
+
+@foreach (var g in grouped.Where(x => string.IsNullOrEmpty(selected) || x.Key == selected))
+{
+    var label = labels.TryGetValue(g.Key, out var l) ? l : g.Key;
+    var isMachineNo = string.Equals(g.Key, DictTypes.MachineNo, StringComparison.OrdinalIgnoreCase);
+    // 机台号类型显示 DictKey 列（即机台号本身），其他类型只显示名称
+    var totalCols = isMachineNo ? 6 : 5;
+    <div class="card">
+        <div class="card-header">@label（@g.Key，共 @g.Value.Count 项）</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead>
+                        <tr>
+                            @if (isMachineNo) { <th>机台号</th> }
+                            <th>名称</th>
+                            <th>排序</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in g.Value)
+                        {
+                            var delConfirm = isMachineNo ? $"确认删除字典项 [{d.DictKey}]?" : $"确认删除字典项 [{d.DictValue}]?";
+                            <tr>
+                                @if (isMachineNo) { <td class="text-mono">@d.DictKey</td> }
+                                <td>@d.DictValue</td>
+                                <td>@d.SortOrder</td>
+                                <td>
+                                    @if (d.IsEnabled) { <span class="badge bg-success">启用</span> }
+                                    else { <span class="badge bg-secondary">禁用</span> }
+                                </td>
+                                <td class="small-muted">@(d.Remark ?? "")</td>
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn-sm btn-outline-primary">编辑</a>
+                                    <form method="post" asp-action="Delete" asp-route-id="@d.Id" asp-route-type="@g.Key" class="d-inline"
+                                          onsubmit="return confirm('@delConfirm');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (!g.Value.Any())
+                        {
+                            <tr><td colspan="@totalCols" class="empty-state">该类型下暂无字典项</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

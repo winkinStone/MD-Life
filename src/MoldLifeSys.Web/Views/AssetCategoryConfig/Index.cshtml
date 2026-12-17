@@ -1,0 +1,69 @@
+@model List<AssetCategoryConfigDto>
+@{
+    ViewData["Title"] = "资产分类配置";
+    var lifecycleLabels = (ViewBag.LifecycleTypes as IReadOnlyDictionary<string, string>) ?? LifecycleType.Labels;
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>资产分类生命周期配置</span>
+        <a asp-action="Edit" class="btn btn-sm btn-success">新增配置</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>资产分类</th>
+                        <th>生命周期类型</th>
+                        <th>使用次数</th>
+                        <th>更换次数</th>
+                        <th>使用时长</th>
+                        <th>可用操作</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>@(string.IsNullOrEmpty(c.CategoryName) ? c.CategoryDictKey : c.CategoryName)</td>
+                            <td>@(lifecycleLabels.TryGetValue(c.LifecycleType, out var lt) ? lt : c.LifecycleType)</td>
+                            <td>@(c.HasUsageCount ? "<span class='badge bg-success'>启用</span>" : "<span class='badge bg-secondary'>禁用</span>")</td>
+                            <td>@(c.HasReplaceCount ? "<span class='badge bg-success'>启用</span>" : "<span class='badge bg-secondary'>禁用</span>")</td>
+                            <td>@(c.HasDuration ? "<span class='badge bg-success'>启用</span>" : "<span class='badge bg-secondary'>禁用</span>")</td>
+                            <td class="small">@(string.Join("、", c.AvailableOperationNames))</td>
+                            <td class="small-muted">@(c.Remark ?? "")</td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">编辑</a>
+                                <form method="post" asp-action="Delete" asp-route-id="@c.Id" class="d-inline"
+                                      onsubmit="return confirm('确认删除该分类配置？');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8" class="empty-state">暂无分类配置</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">说明</div>
+    <div class="card-body small-muted">
+        <p class="mb-1"><strong>生命周期类型：</strong>决定该分类资产的管理方式。</p>
+        <ul class="mb-1">
+            <li><strong>模具全生命周期（MoldFull）：</strong>使用次数、上机/下机、维修、换刀、报废。适用于模具、切刀。</li>
+            <li><strong>易损件简易（ConsumableSimple）：</strong>更换次数 + 使用时长（天），状态仅库存/使用/报废。适用于胶圈、吸嘴等。</li>
+            <li><strong>自定义（Custom）：</strong>按需勾选统计项和可用操作。</li>
+        </ul>
+        <p class="mb-0">配置按「资产分类」关联，新增分类后需在此处配置其生命周期方式。</p>
+    </div>
+</div>

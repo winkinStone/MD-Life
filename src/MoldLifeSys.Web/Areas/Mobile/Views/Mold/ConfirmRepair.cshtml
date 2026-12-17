@@ -1,0 +1,61 @@
+@model ConfirmRepairFormViewModel
+@{
+    ViewData["Title"] = Model.IsStockState ? "出库登记" : "维修结果确认";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="small-muted">工程编号</div>
+        <div class="text-mono fw-600">@Model.ProjectCode</div>
+        <div class="small-muted">@Model.MoldName</div>
+        <div class="mt-2">
+            <span class="status-badge status-@(Model.IsStockState ? 1 : 5)">@Model.CurrentStatusName</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">@ViewData["Title"]</div>
+    <div class="card-body">
+        <form asp-action="ConfirmRepair" method="post" novalidate>
+            <input type="hidden" asp-for="MoldId" />
+            <input type="hidden" asp-for="ProjectCode" />
+            <input type="hidden" asp-for="IsStockState" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            @if (!Model.IsStockState)
+            {
+                <div class="alert alert-info py-2 small">
+                    维修类状态需确认以下两项后，状态变更为「预备上机」；总使用次数保持不变，前次使用次数重置为 0。
+                </div>
+                <div class="form-check mb-2 p-2 border rounded">
+                    <input class="form-check-input" asp-for="ToolIntact" type="checkbox" />
+                    <label class="form-check-label fw-600" asp-for="ToolIntact">刀具完好</label>
+                </div>
+                <div class="form-check mb-3 p-2 border rounded">
+                    <input class="form-check-input" asp-for="MoldShapeGood" type="checkbox" />
+                    <label class="form-check-label fw-600" asp-for="MoldShapeGood">模组外型良好</label>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info py-2 small">
+                    库存状态直接确认出库，状态变更为「预备上机」。
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Remark">备注（可选）</label>
+                <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-action">@(Model.IsStockState ? "确认出库" : "确认维修结果")</button>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary btn-action" asp-action="Detail" asp-route-code="@Model.ProjectCode">返回详情</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

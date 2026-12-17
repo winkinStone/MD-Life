@@ -1,0 +1,91 @@
+@model PagedResult<LoginLogDto>
+@{
+    ViewData["Title"] = "登录审计";
+    var account = (string?)ViewBag.Account;
+    var dateFrom = (string?)ViewBag.DateFrom;
+    var dateTo = (string?)ViewBag.DateTo;
+    int totalPages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+}
+<div class="card">
+    <div class="card-header">查询条件</div>
+    <div class="card-body">
+        <form method="get" class="filter-form row g-2">
+            <div class="col-md-3">
+                <label class="form-label">账号</label>
+                <input name="account" value="@account" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">起始日期</label>
+                <input type="date" name="dateFrom" value="@dateFrom" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">结束日期</label>
+                <input type="date" name="dateTo" value="@dateTo" class="form-control" />
+            </div>
+            <div class="col-md-5 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">查询</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary me-2">重置</a>
+                <a href="@Url.Action("Export", "LoginLog", new { account=account, dateFrom=dateFrom, dateTo=dateTo })" class="btn btn-success">导出 Excel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>登录审计（共 @Model.Total 条）</span>
+        <span class="small-muted">第 @Model.PageIndex / @totalPages 页</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr><th>时间</th><th>账号</th><th>类型</th><th>结果</th><th>IP</th><th>备注</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@l.OperatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="text-mono">@l.Account</td>
+                            <td>@l.LoginType</td>
+                            <td>
+                                @if (l.IsSuccess) { <span class="badge bg-success">成功</span> }
+                                else { <span class="badge bg-danger">失败</span> }
+                            </td>
+                            <td class="small-muted">@(l.IPAddress ?? "-")</td>
+                            <td class="small-muted">@(l.Remark ?? "")</td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="6" class="empty-state">无符合条件的登录记录</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="pager">
+            <div class="info">共 @Model.Total 条，每页 @Model.PageSize 条</div>
+            <nav>
+                <ul class="pagination pagination-sm">
+                    @if (Model.PageIndex > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new { pageIndex=Model.PageIndex-1, pageSize=Model.PageSize, account=account, dateFrom=dateFrom, dateTo=dateTo })">上一页</a></li>
+                    }
+                    @for (int i = Math.Max(1, Model.PageIndex - 4); i <= Math.Min(totalPages, Model.PageIndex + 4); i++)
+                    {
+                        <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new { pageIndex=i, pageSize=Model.PageSize, account=account, dateFrom=dateFrom, dateTo=dateTo })">@i</a>
+                        </li>
+                    }
+                    @if (Model.PageIndex < totalPages)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new { pageIndex=Model.PageIndex+1, pageSize=Model.PageSize, account=account, dateFrom=dateFrom, dateTo=dateTo })">下一页</a></li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>

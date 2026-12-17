@@ -1,0 +1,138 @@
+@model PagedResult<OperationLogDto>
+@{
+    ViewData["Title"] = "资产履历";
+    var q = (ViewBag.Query as OperationLogQueryRequest) ?? new OperationLogQueryRequest();
+    int totalPages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+}
+<div class="card">
+    <div class="card-header">履历查询</div>
+    <div class="card-body">
+        <form method="get" class="filter-form row g-2">
+            <div class="col-md-3">
+                <label class="form-label">资产编号</label>
+                <input name="ProjectCode" value="@q.ProjectCode" class="form-control" placeholder="按资产编号精确筛选" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">操作类型</label>
+                <select name="OperationType" class="form-select">
+                    <option value="">全部</option>
+                    <option value="OnMachine" selected="@(q.OperationType == "OnMachine")">上机</option>
+                    <option value="OffMachine" selected="@(q.OperationType == "OffMachine")">下机</option>
+                    <option value="Repair" selected="@(q.OperationType == "Repair")">返厂/维修</option>
+                    <option value="ConfirmRepair" selected="@(q.OperationType == "ConfirmRepair")">维修确认</option>
+                    <option value="ChangeBlade" selected="@(q.OperationType == "ChangeBlade")">换刀</option>
+                    <option value="Replace" selected="@(q.OperationType == "Replace")">更换</option>
+                    <option value="Scrap" selected="@(q.OperationType == "Scrap")">报废</option>
+                    <option value="Save" selected="@(q.OperationType == "Save")">建档</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">起始日期</label>
+                <input type="date" name="DateFrom" value="@(q.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">结束日期</label>
+                <input type="date" name="DateTo" value="@(q.DateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">查询</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary me-2">重置</a>
+                <a href="@Url.Action("Export", "OperationLog", new {
+                    ProjectCode=q.ProjectCode, OperationType=q.OperationType,
+                    DateFrom=q.DateFrom?.ToString("yyyy-MM-dd"),
+                    DateTo=q.DateTo?.ToString("yyyy-MM-dd")
+                })" class="btn btn-success">导出 Excel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>履历列表（共 @Model.Total 条）</span>
+        <span class="small-muted">第 @Model.PageIndex / @totalPages 页</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>操作时间</th>
+                        <th>资产编号</th>
+                        <th>操作类型</th>
+                        <th>状态变更前</th>
+                        <th>状态变更后</th>
+                        <th>本次使用</th>
+                        <th>更换数量</th>
+                        <th>使用时长</th>
+                        <th>机台号</th>
+                        <th>操作人</th>
+                        <th>IP</th>
+                        <th>备注</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@l.OperatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="text-mono">@l.ProjectCode</td>
+                            <td>@(l.OperationTypeName ?? l.OperationType)</td>
+                            <td>@(l.StatusFromName ?? "-")</td>
+                            <td>@(l.StatusToName ?? "-")</td>
+                            <td>@(l.UsageCount.HasValue ? l.UsageCount.Value + " 万次" : "-")</td>
+                            <td>@(l.ReplaceCount.HasValue ? l.ReplaceCount.Value + " 个" : "-")</td>
+                            <td>@(l.UsageDurationDays.HasValue ? l.UsageDurationDays.Value + " 天" : "-")</td>
+                            <td class="text-mono">@(l.MachineNo ?? "-")</td>
+                            <td>@(l.OperatorName ?? "-") (@(l.OperatorAccount ?? "-"))</td>
+                            <td class="small-muted">@(l.IPAddress ?? "-")</td>
+                            <td class="small-muted text-truncate" style="max-width:200px;" title="@l.Remark">@(l.Remark ?? "")</td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="12" class="empty-state">无符合条件的履历记录</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="pager">
+            <div class="info">共 @Model.Total 条，每页 @Model.PageSize 条</div>
+            <nav>
+                <ul class="pagination pagination-sm">
+                    @if (Model.PageIndex > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new {
+                            pageIndex=Model.PageIndex-1, pageSize=Model.PageSize,
+                            ProjectCode=q.ProjectCode, OperationType=q.OperationType,
+                            DateFrom=q.DateFrom?.ToString("yyyy-MM-dd"),
+                            DateTo=q.DateTo?.ToString("yyyy-MM-dd")
+                        })">上一页</a></li>
+                    }
+                    @for (int i = Math.Max(1, Model.PageIndex - 4); i <= Math.Min(totalPages, Model.PageIndex + 4); i++)
+                    {
+                        <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new {
+                                pageIndex=i, pageSize=Model.PageSize,
+                                ProjectCode=q.ProjectCode, OperationType=q.OperationType,
+                                DateFrom=q.DateFrom?.ToString("yyyy-MM-dd"),
+                                DateTo=q.DateTo?.ToString("yyyy-MM-dd")
+                            })">@i</a>
+                        </li>
+                    }
+                    @if (Model.PageIndex < totalPages)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new {
+                            pageIndex=Model.PageIndex+1, pageSize=Model.PageSize,
+                            ProjectCode=q.ProjectCode, OperationType=q.OperationType,
+                            DateFrom=q.DateFrom?.ToString("yyyy-MM-dd"),
+                            DateTo=q.DateTo?.ToString("yyyy-MM-dd")
+                        })">下一页</a></li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>

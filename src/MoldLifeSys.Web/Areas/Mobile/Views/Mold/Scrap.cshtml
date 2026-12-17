@@ -1,0 +1,69 @@
+@model AdminPasswordFormViewModel
+@{
+    ViewData["Title"] = Model.Action == "Scrap" ? "报废" : "换刀";
+    var isScrap = Model.Action == "Scrap";
+    var cardColor = isScrap ? "danger" : "info";
+    var btnColor = isScrap ? "danger" : "info";
+    var title = isScrap ? "报废登记" : "换刀登记";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="small-muted">工程编号</div>
+        <div class="text-mono fw-600">@Model.ProjectCode</div>
+        <div class="small-muted">@Model.MoldName</div>
+        <div class="mt-2"><span class="status-badge status-4">@Model.CurrentStatusName</span></div>
+    </div>
+</div>
+
+<div class="card border-@cardColor">
+    <div class="card-header bg-@cardColor text-white">@title（管理员操作）</div>
+    <div class="card-body">
+        @if (isScrap)
+        {
+            <div class="alert alert-danger py-2 small">
+                报废后该模具将无法再执行任何操作，且无法恢复。
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info py-2 small">
+                换刀后总使用次数将重置为 0、前次使用次数重置为 0，状态保持不变。
+            </div>
+        }
+
+        <form asp-action="@Model.Action" method="post" novalidate>
+            <input type="hidden" asp-for="MoldId" />
+            <input type="hidden" asp-for="ProjectCode" />
+            <input type="hidden" asp-for="Action" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Password">管理员密码<span class="text-danger">*</span></label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            @if (isScrap)
+            {
+                <div class="form-check mb-3 p-2 border rounded border-danger">
+                    <input class="form-check-input" asp-for="ConfirmScrap" type="checkbox" />
+                    <label class="form-check-label fw-600 text-danger" asp-for="ConfirmScrap">我确认要报废此模具，操作不可恢复</label>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Remark">备注（可选）</label>
+                <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-@btnColor btn-action">@(isScrap ? "确认报废" : "确认换刀")</button>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary btn-action" asp-action="Detail" asp-route-code="@Model.ProjectCode">返回详情</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

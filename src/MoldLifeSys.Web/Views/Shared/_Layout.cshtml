@@ -1,0 +1,106 @@
+@using MoldLifeSys.Shared.Constants
+@{
+    var account = Context.User?.Identity?.Name;
+    var userName = Context.User?.FindFirst("name")?.Value ?? account;
+
+    // 获取所有 role claims（可能有多条，类型名可能是短名 "role" 或 ClaimTypes.Role URI）
+    var roleValues = Context.User?.Claims
+        .Where(c => c.Type == "role" || c.Type == System.Security.Claims.ClaimTypes.Role)
+        .Select(c => c.Value)
+        .ToList() ?? new List<string>();
+
+    // 判定管理员：任一 role 值为 1/2 数字或 "管理员"/"授权账号" 中文即通过
+    var adminMarkers = new[] { "1", "2", UserRole.NameOf(UserRole.Admin), UserRole.NameOf(UserRole.Authorized) };
+    var isAdmin = roleValues.Any(v => adminMarkers.Contains(v));
+
+    // 角色标签：优先用数字→中文名的映射，其次直接显示原文
+    var roleNumeric = roleValues.FirstOrDefault(v => int.TryParse(v, out _));
+    var roleLabel = int.TryParse(roleNumeric, out var roleId)
+        ? UserRole.NameOf(roleId)
+        : roleValues.FirstOrDefault() ?? "";
+
+    var controller = (string?)ViewContext.RouteData.Values["Controller"];
+    var action = (string?)ViewContext.RouteData.Values["Action"];
+    string NavClass(string c) => (controller == c) ? "nav-link active" : "nav-link";
+}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - 模具及易损件寿命管控系统</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/pc.css" asp-append-version="true" />
+</head>
+<body class="pc-body">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top pc-nav">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
+                <span class="brand-icon">M</span>
+                <span class="ms-2">资产寿命管控台账</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    @if (!string.IsNullOrEmpty(account))
+                    {
+                        <li class="nav-item"><a class="@NavClass("Mold")" asp-controller="Mold" asp-action="Index">资产综合查询</a></li>
+                        <li class="nav-item"><a class="@NavClass("Machine")" asp-controller="Machine" asp-action="Index">机台在位查询</a></li>
+                        <li class="nav-item"><a class="@NavClass("OperationLog")" asp-controller="OperationLog" asp-action="Index">资产履历</a></li>
+                        @if (isAdmin)
+                        {
+                            <li class="nav-item"><a class="@NavClass("User")" asp-controller="User" asp-action="Index">用户管理</a></li>
+                            <li class="nav-item"><a class="@NavClass("Dictionary")" asp-controller="Dictionary" asp-action="Index">字典维护</a></li>
+                            <li class="nav-item"><a class="@NavClass("AssetCategoryConfig")" asp-controller="AssetCategoryConfig" asp-action="Index">资产分类配置</a></li>
+                            <li class="nav-item"><a class="@NavClass("SystemConfig")" asp-controller="SystemConfig" asp-action="Index">系统配置</a></li>
+                        }
+                        <li class="nav-item"><a class="@NavClass("LoginLog")" asp-controller="LoginLog" asp-action="Index">登录审计</a></li>
+                    }
+                </ul>
+                <ul class="navbar-nav">
+                    @if (string.IsNullOrEmpty(account))
+                    {
+                        <li class="nav-item"><a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Login">登录</a></li>
+                    }
+                    else
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button">
+                                @userName <span class="badge bg-secondary">@roleLabel</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">修改密码</a></li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">退出登录</a></li>
+                            </ul>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pc-main container-fluid">
+        @if (TempData["Toast"] is string toast)
+        {
+            <div class="alert alert-info alert-dismissible fade show mt-2" role="alert">
+                @toast
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"></button>
+            </div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="pc-footer text-center small text-muted py-2">
+        &copy; 2026 模具及易损件寿命管控系统 - PC 台账端
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "机台在位查询";
+    var machineNo = (string?)ViewBag.MachineNo;
+    var projectCode = (string?)ViewBag.ProjectCode;
+    var byMachine = (ViewBag.ByMachine as List<MachineInUseDto>) ?? new();
+    var byMold = (ViewBag.ByMold as List<MachineInUseDto>) ?? new();
+    var allInUse = (ViewBag.AllInUse as List<MachineInUseDto>) ?? new();
+}
+
+<div class="card">
+    <div class="card-header">查询条件</div>
+    <div class="card-body">
+        <form method="get" class="filter-form row g-2">
+            <div class="col-md-5">
+                <label class="form-label">按机台号查询</label>
+                <input name="machineNo" value="@machineNo" class="form-control" placeholder="请输入机台号" />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">按资产编号查询</label>
+                <input name="projectCode" value="@projectCode" class="form-control" placeholder="请输入资产编号" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">查询</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary">重置</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (byMachine.Any())
+{
+    <div class="card">
+        <div class="card-header">机台 [@machineNo] 在用资产</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead><tr><th>机台号</th><th>资产编号</th><th>资产名称</th><th>上机时间</th><th>累计使用次数</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in byMachine)
+                        {
+                            <tr>
+                                <td class="text-mono">@m.MachineNo</td>
+                                <td class="text-mono">@m.ProjectCode</td>
+                                <td>@m.MoldName</td>
+                                <td class="text-nowrap">@(m.OnMachineTime.HasValue ? m.OnMachineTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                                <td>@m.TotalUsageCount 万次</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (byMold.Any())
+{
+    <div class="card">
+        <div class="card-header">资产 [@projectCode] 所在机台</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead><tr><th>机台号</th><th>资产编号</th><th>资产名称</th><th>上机时间</th><th>累计使用次数</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in byMold)
+                        {
+                            <tr>
+                                <td class="text-mono">@(string.IsNullOrEmpty(m.MachineNo) ? "-" : m.MachineNo)</td>
+                                <td class="text-mono">@m.ProjectCode</td>
+                                <td>@m.MoldName</td>
+                                <td class="text-nowrap">@(m.OnMachineTime.HasValue ? m.OnMachineTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                                <td>@m.TotalUsageCount 万次</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (!byMachine.Any() && !byMold.Any() && allInUse.Any())
+{
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>所有机台在位资产清单（共 @allInUse.Count 条）</span>
+            <a href="@Url.Action("Export", "Machine")" class="btn btn-sm btn-success">导出 Excel</a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead><tr><th>机台号</th><th>资产编号</th><th>资产名称</th><th>上机时间</th><th>累计使用次数</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in allInUse)
+                        {
+                            <tr>
+                                <td class="text-mono">@m.MachineNo</td>
+                                <td class="text-mono"><a asp-controller="Mold" asp-action="Index" asp-route-ProjectCode="@m.ProjectCode">@m.ProjectCode</a></td>
+                                <td>@m.MoldName</td>
+                                <td class="text-nowrap">@(m.OnMachineTime.HasValue ? m.OnMachineTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "-")</td>
+                                <td>@m.TotalUsageCount 万次</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@if (!byMachine.Any() && !byMold.Any() && !allInUse.Any())
+{
+    <div class="empty-state">
+        <div class="icon">&#128269;</div>
+        <div>当前没有在用资产，请按机台号或资产编号进行查询</div>
+    </div>
+}

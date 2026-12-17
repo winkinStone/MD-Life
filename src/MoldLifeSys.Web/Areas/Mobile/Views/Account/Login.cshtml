@@ -1,0 +1,37 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "登录";
+}
+
+<div class="scan-hero">
+    <img src="~/icons/mold-logo.svg" alt="logo" class="brand-icon" />
+    <h2>模具寿命管控系统</h2>
+    <p>请登录后扫码操作</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <a class="btn btn-outline-primary btn-action mb-3"
+           asp-action="DingTalkLogin"
+           asp-controller="Account"
+           asp-route-returnUrl="@Model.ReturnUrl">
+            钉钉登录
+        </a>
+        <div class="text-center text-muted small mb-3">或使用模具系统账号密码登录</div>
+        <form asp-action="Login" asp-controller="Account" method="post" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <div class="mb-3">
+                <label class="form-label">账号</label>
+                <input asp-for="Account" class="form-control" autocomplete="username" placeholder="请输入账号" />
+                <span asp-validation-for="Account" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" placeholder="请输入密码" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-action">登录</button>
+        </form>
+    </div>
+</div>

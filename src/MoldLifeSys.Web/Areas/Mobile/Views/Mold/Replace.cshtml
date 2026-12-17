@@ -1,0 +1,65 @@
+@model ReplaceFormViewModel
+@{
+    ViewData["Title"] = "更换登记";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="small-muted">资产编号</div>
+        <div class="text-mono fw-600">@Model.ProjectCode</div>
+        <div class="small-muted">@Model.MoldName</div>
+        <div class="mt-2"><span class="status-badge status-2">@Model.CurrentStatusName</span></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">更换登记</div>
+    <div class="card-body">
+        <form asp-action="Replace" method="post" novalidate>
+            <input type="hidden" asp-for="MoldId" />
+            <input type="hidden" asp-for="ProjectCode" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="info-row">
+                <span class="info-label">累计更换次数</span>
+                <span class="info-value">@Model.TotalReplaceCount 次</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">本次已使用</span>
+                <span class="info-value">@(Model.UsageDurationDays.HasValue ? Model.UsageDurationDays.Value + " 天" : "-")</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">当前安装时间</span>
+                <span class="info-value">@(Model.InstalledAt.HasValue ? Model.InstalledAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "-")</span>
+            </div>
+            @if (Model.LastReplaceAt.HasValue)
+            {
+                <div class="info-row">
+                    <span class="info-label">上次更换时间</span>
+                    <span class="info-value">@Model.LastReplaceAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="ReplaceCount">更换数量</label>
+                <input asp-for="ReplaceCount" type="number" class="form-control" min="1" step="1" value="1" />
+                <span asp-validation-for="ReplaceCount" class="text-danger small"></span>
+                <div class="form-text">默认为 1，如一次更换多个请填写实际数量。</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Remark">更换原因/备注（可选）</label>
+                <textarea asp-for="Remark" class="form-control" rows="3" placeholder="请简述更换原因，如：磨损、老化、损坏等"></textarea>
+                <span asp-validation-for="Remark" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-action mt-2">确认更换</button>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary btn-action" asp-action="Detail" asp-route-code="@Model.ProjectCode">返回详情</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

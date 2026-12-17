@@ -1,0 +1,233 @@
+@{
+    ViewData["Title"] = "首页";
+}
+
+<div class="scan-hero">
+    <h2>扫码操作资产</h2>
+    <p>扫描二维码 / 手动输入资产编号</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form id="manualCodeForm" method="get" asp-action="Detail" asp-controller="Mold" asp-area="Mobile" novalidate>
+            <div class="mb-2">
+                <label class="form-label" for="manualCode">资产编号</label>
+                <input id="manualCode" name="code" type="text" class="form-control text-mono" placeholder="示例：MOLD-0001" inputmode="text" autocapitalize="characters" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-action">查询资产</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body text-center">
+        <button type="button" id="btnScan" class="btn btn-outline-primary btn-action">
+            <svg class="brand-icon-sm" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            扫一扫
+        </button>
+        <div id="scanResult" class="mt-2 small-muted"></div>
+        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;" />
+        <button type="button" id="btnPhoto" class="btn btn-outline-secondary btn-action mt-2">
+            📷 拍照识别
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">使用提示</div>
+    <div class="card-body small-muted">
+        <p class="mb-1">1. 钉钉扫码可直接跳转至资产详情页。</p>
+        <p class="mb-1">2. 点击「扫一扫」启动摄像头识别资产二维码。</p>
+        <p class="mb-1">3. 如摄像头不可用，可点击「拍照识别」拍照后自动识别。</p>
+        <p class="mb-0">4. 已报废资产仅可查看，不可操作。</p>
+    </div>
+</div>
+
+<!-- 扫码区域（默认隐藏，点击按钮显示）-->
+<div id="qr-reader" class="mt-2" style="display:none;"></div>
+
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js" defer
+            onerror="window.__qrLibFailed=true;"></script>
+    <script>
+        (function () {
+            var btn = document.getElementById('btnScan');
+            var btnPhoto = document.getElementById('btnPhoto');
+            var photoInput = document.getElementById('photoInput');
+            var reader = document.getElementById('qr-reader');
+            var result = document.getElementById('scanResult');
+            var instance = null;
+
+            function parseCode(text) {
+                if (!text) return null;
+                try {
+                    if (text.indexOf('?') >= 0) {
+                        var u = new URL(text);
+                        var c = u.searchParams.get('code');
+                        if (c) return c;
+                    }
+                } catch (e) { /* 不是 URL，继续按 code 处理 */ }
+                return text.trim();
+            }
+
+            function gotoCode(code) {
+                if (!code) {
+                    result.textContent = '无效资产二维码，请重新扫描';
+                    result.className = 'mt-2 small text-danger';
+                    return;
+                }
+                result.textContent = '识别成功：' + code + '，跳转中…';
+                result.className = 'mt-2 small text-success';
+                window.location.href = '/mobile/mold/detail?code=' + encodeURIComponent(code);
+            }
+
+            function setError(msg) {
+                result.textContent = msg;
+                result.className = 'mt-2 small text-danger';
+            }
+
+            function isQrLibAvailable() {
+                return !window.__qrLibFailed && typeof Html5Qrcode !== 'undefined';
+            }
+
+            // 检测是否在钉钉中
+            function isInDingTalk() {
+                var ua = navigator.userAgent || '';
+                return /DingTalk/i.test(ua);
+            }
+
+            // 检测是否在微信中
+            function isInWeChat() {
+                var ua = navigator.userAgent || '';
+                return /MicroMessenger/i.test(ua);
+            }
+
+            function stopInstance() {
+                if (instance) {
+                    try { instance.stop().catch(function () {}); } catch (e) {}
+                    instance = null;
+                }
+                reader.style.display = 'none';
+            }
+
+            // ============ 扫一扫 ============
+            function handleScanClick() {
+                // 钉钉环境：唤起钉钉原生扫一扫
+                if (isInDingTalk()) {
+                    // 钉钉扫一扫扫描到 URL 时会自动打开该 URL
+                    // 我们的二维码内容就是 URL，扫完会直接跳到详情页
+                    window.location.href = 'dingtalk://dingtalkclient/action/scan';
+                    return;
+                }
+
+                // 微信环境：提示用户用外部浏览器打开
+                if (isInWeChat()) {
+                    setError('请点击右上角「···」，选择「在浏览器中打开」后使用扫一扫，或使用「拍照识别」。');
+                    return;
+                }
+
+                // 其他环境：使用 html5-qrcode
+                startHtml5Scan();
+            }
+
+            function startHtml5Scan() {
+                if (!isQrLibAvailable()) {
+                    setError('扫码库加载失败，请使用「拍照识别」或手动输入工程编号。');
+                    return;
+                }
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    setError('当前浏览器不支持摄像头，请使用「拍照识别」或手动输入工程编号。');
+                    return;
+                }
+
+                reader.style.display = 'block';
+                var cfg = { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 };
+
+                instance = new Html5Qrcode('qr-reader');
+
+                instance.start({ facingMode: 'environment' }, cfg,
+                    function (text) {
+                        stopInstance();
+                        gotoCode(parseCode(text));
+                    },
+                    function () { /* 忽略单帧识别失败 */ }
+                ).catch(function (err) {
+                    var errStr = typeof err === 'string' ? err : (err && err.message ? err.message : String(err));
+                    var lower = errStr.toLowerCase();
+
+                    if (lower.indexOf('overconstrained') >= 0 || lower.indexOf('notallowed') >= 0 || lower.indexOf('constraint') >= 0 || lower.indexOf('supported') >= 0) {
+                        retryWithVideoOnly(cfg);
+                    } else {
+                        setError('摄像头启动失败：' + errStr + '。请使用「拍照识别」或手动输入工程编号。');
+                        stopInstance();
+                    }
+                });
+            }
+
+            function retryWithVideoOnly(cfg) {
+                stopInstance();
+                instance = new Html5Qrcode('qr-reader');
+
+                instance.start(true, cfg,
+                    function (text) {
+                        stopInstance();
+                        gotoCode(parseCode(text));
+                    },
+                    function () { /* 忽略单帧识别失败 */ }
+                ).catch(function (err) {
+                    var errStr = typeof err === 'string' ? err : (err && err.message ? err.message : String(err));
+                    setError('摄像头启动失败：' + errStr + '。请使用「拍照识别」或手动输入工程编号。');
+                    stopInstance();
+                });
+            }
+
+            // ============ 拍照识别 ============
+            function decodePhoto(file) {
+                if (!isQrLibAvailable()) {
+                    setError('扫码库加载失败，请手动输入工程编号。');
+                    return;
+                }
+
+                result.textContent = '正在识别图片中的二维码…';
+                result.className = 'mt-2 small text-muted';
+
+                // html5-qrcode 的 scanFile 需要可见容器来创建内部 canvas
+                reader.style.display = 'block';
+
+                var scanner = new Html5Qrcode('qr-reader');
+                scanner.scanFile(file)
+                    .then(function (text) {
+                        reader.style.display = 'none';
+                        gotoCode(parseCode(text));
+                    })
+                    .catch(function (err) {
+                        var errStr = typeof err === 'string' ? err : (err && err.message ? err.message : String(err));
+                        result.textContent = '图片识别失败：' + errStr + '。请确保图片清晰且包含资产二维码。';
+                        result.className = 'mt-2 small text-danger';
+                        reader.style.display = 'none';
+                    });
+            }
+
+            // ============ 事件绑定 ============
+            btn.addEventListener('click', function () {
+                stopInstance();
+                handleScanClick();
+            });
+
+            btnPhoto.addEventListener('click', function () {
+                photoInput.value = '';
+                photoInput.click();
+            });
+
+            photoInput.addEventListener('change', function (e) {
+                var file = e.target.files && e.target.files[0];
+                if (file) {
+                    decodePhoto(file);
+                }
+            });
+        })();
+    </script>
+}

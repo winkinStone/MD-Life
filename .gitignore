@@ -1,0 +1,28 @@
+# ===== 本地敏感配置（数据库连接串、JWT 密钥、SSO 密钥等）=====
+appsettings.Local.json
+
+# ===== IDE / 用户级文件 =====
+.vs/
+*.user
+*.suo
+*.rsuser
+.idea/
+
+# ===== 构建与发布产物 =====
+bin/
+obj/
+dist/
+publish/
+*.pdb
+*.nupkg
+TestResults/
+
+# ===== 本地业务数据与导出文件 =====
+docs/台账同步/
+*.xlsx
+*.csv
+*.zip
+
+# ===== 日志与临时文件 =====
+*.log
+*.tmp

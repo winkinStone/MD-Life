@@ -1,0 +1,109 @@
+@model AssetCategoryConfigSaveRequest
+@{
+    ViewData["Title"] = Model.Id is int id && id > 0 ? "编辑分类配置" : "新增分类配置";
+    var categories = (ViewBag.Categories as List<DictionaryDto>) ?? new();
+    var lifecycleLabels = (ViewBag.LifecycleTypes as IReadOnlyDictionary<string, string>) ?? LifecycleType.Labels;
+    var ops = new[]
+    {
+        new { Key = "OnMachine", Label = "上机" },
+        new { Key = "OffMachine", Label = "下机" },
+        new { Key = "Repair", Label = "返厂/维修" },
+        new { Key = "ConfirmRepair", Label = "维修确认" },
+        new { Key = "ChangeBlade", Label = "换刀" },
+        new { Key = "Replace", Label = "更换" },
+        new { Key = "Scrap", Label = "报废" },
+    };
+    var selectedOps = (Model.AvailableOperations ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+}
+<div class="card">
+    <div class="card-header">@ViewData["Title"]</div>
+    <div class="card-body">
+        <form method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">资产分类 <span class="text-danger">*</span></label>
+                    <select asp-for="CategoryDictKey" class="form-select">
+                        <option value="">请选择分类</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.DictKey" selected="@(Model.CategoryDictKey == c.DictKey)">@c.DictValue</option>
+                        }
+                    </select>
+                    <span asp-validation-for="CategoryDictKey" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">分类名称</label>
+                    <input asp-for="CategoryName" class="form-control" placeholder="留空则使用字典名称" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">生命周期类型 <span class="text-danger">*</span></label>
+                    <select asp-for="LifecycleType" class="form-select">
+                        @foreach (var lt in lifecycleLabels)
+                        {
+                            <option value="@lt.Key" selected="@(Model.LifecycleType == lt.Key)">@lt.Value</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check form-switch mt-4">
+                        <input class="form-check-input" type="checkbox" asp-for="HasUsageCount" id="hasUsage" />
+                        <label class="form-check-label" for="hasUsage">启用使用次数统计</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check form-switch mt-4">
+                        <input class="form-check-input" type="checkbox" asp-for="HasReplaceCount" id="hasReplace" />
+                        <label class="form-check-label" for="hasReplace">启用更换次数统计</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check form-switch mt-4">
+                        <input class="form-check-input" type="checkbox" asp-for="HasDuration" id="hasDuration" />
+                        <label class="form-check-label" for="hasDuration">启用使用时长统计（天）</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">可用操作</label>
+                    <div class="d-flex flex-wrap gap-3 border rounded p-2">
+                        @foreach (var op in ops)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input op-check" type="checkbox" id="op_@op.Key" value="@op.Key" @(selectedOps.Contains(op.Key) ? "checked" : "") />
+                                <label class="form-check-label" for="op_@op.Key">@op.Label</label>
+                            </div>
+                        }
+                    </div>
+                    <input type="hidden" asp-for="AvailableOperations" id="availableOps" />
+                    <small class="form-text text-muted">勾选该分类资产允许执行的操作。</small>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" asp-for="Remark">备注</label>
+                    <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">取消</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var checks = document.querySelectorAll('.op-check');
+            var hidden = document.getElementById('availableOps');
+            function sync() {
+                var vals = [];
+                checks.forEach(function (c) { if (c.checked) vals.push(c.value); });
+                hidden.value = vals.join(',');
+            }
+            checks.forEach(function (c) { c.addEventListener('change', sync); });
+            sync();
+        })();
+    </script>
+}

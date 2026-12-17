@@ -1,0 +1,116 @@
+@{
+    ViewData["Title"] = "仪表盘";
+    var stats = (ViewBag.Stats as Dictionary<int, int>) ?? new();
+    var total = (int)(ViewBag.Total ?? 0);
+    var recentLogs = (IEnumerable<dynamic>?)ViewBag.RecentLogs ?? Enumerable.Empty<dynamic>();
+    int CountOf(int s) => stats.TryGetValue(s, out var c) ? c : 0;
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value">@total</div>
+            <div class="stat-label">资产总数</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-warning">@CountOf(MoldStatus.InUse)</div>
+            <div class="stat-label">上机使用中</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-info">@CountOf(MoldStatus.OffPendingRepair)</div>
+            <div class="stat-label">下机待维修</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-value text-danger">@CountOf(MoldStatus.Scrapped)</div>
+            <div class="stat-label">已报废</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-value text-primary">@CountOf(MoldStatus.InStock)</div>
+            <div class="stat-label">库存中</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-value text-success">@CountOf(MoldStatus.ReadyToMount)</div>
+            <div class="stat-label">预备上机</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-value text-danger">@CountOf(MoldStatus.FactoryRepair)</div>
+            <div class="stat-label">返厂维修中</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-value" style="color:#6f42c1;">@CountOf(MoldStatus.SelfRepair)</div>
+            <div class="stat-label">自主维修中</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>最近操作履历</span>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="OperationLog" asp-action="Index">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>操作时间</th>
+                                <th>资产编号</th>
+                                <th>操作类型</th>
+                                <th>操作人</th>
+                                <th>备注</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in recentLogs)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@(string.Format("{0:yyyy-MM-dd HH:mm}", (DateTime)l.OperatedAt.ToLocalTime()))</td>
+                                    <td class="text-mono">@l.ProjectCode</td>
+                                    <td>@l.OperationType</td>
+                                    <td>@(l.OperatorName ?? "-")</td>
+                                    <td class="small-muted text-truncate" style="max-width:200px;">@(l.Remark ?? "")</td>
+                                </tr>
+                            }
+                            @if (!recentLogs.Any())
+                            {
+                                <tr><td colspan="5" class="empty-state">暂无操作履历</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">快捷入口</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a class="btn btn-outline-primary" asp-controller="Mold" asp-action="Index">资产综合查询</a>
+                    <a class="btn btn-outline-primary" asp-controller="Machine" asp-action="Index">机台在位查询</a>
+                    <a class="btn btn-outline-primary" asp-controller="OperationLog" asp-action="Index">资产履历</a>
+                    <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="ChangePassword">修改密码</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

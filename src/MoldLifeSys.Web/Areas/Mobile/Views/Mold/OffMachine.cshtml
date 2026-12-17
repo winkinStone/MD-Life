@@ -1,0 +1,56 @@
+@model OffMachineFormViewModel
+@{
+    ViewData["Title"] = "下机登记";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="small-muted">工程编号</div>
+        <div class="text-mono fw-600">@Model.ProjectCode</div>
+        <div class="small-muted">@Model.MoldName</div>
+        <div class="mt-2"><span class="status-badge status-3">@Model.CurrentStatusName</span></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">下机表单</div>
+    <div class="card-body">
+        <form asp-action="OffMachine" method="post" novalidate>
+            <input type="hidden" asp-for="MoldId" />
+            <input type="hidden" asp-for="ProjectCode" />
+            <input type="hidden" asp-for="MachineNo" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="UsageCount">使用次数（万次）<span class="text-danger">*</span></label>
+                <input asp-for="UsageCount" type="number" class="form-control" min="0" max="100" step="1" inputmode="numeric" />
+                <span asp-validation-for="UsageCount" class="text-danger small"></span>
+                <div class="form-text">取值范围 0-100（万次）。</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Reason">下机原因<span class="text-danger">*</span></label>
+                <textarea asp-for="Reason" class="form-control" rows="3" placeholder="请简述下机原因"></textarea>
+                <span asp-validation-for="Reason" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Remark">备注（可选）</label>
+                <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="info-row">
+                <span class="info-label">登记机台</span>
+                <span class="info-value text-mono">@(string.IsNullOrEmpty(Model.MachineNo) ? "-" : Model.MachineNo)</span>
+            </div>
+
+            <button type="submit" class="btn btn-warning btn-action mt-2">确认下机</button>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary btn-action" asp-action="Detail" asp-route-code="@Model.ProjectCode">返回详情</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

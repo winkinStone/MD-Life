@@ -1,0 +1,179 @@
+@model MoldDetailDto
+@{
+    ViewData["Title"] = "资产详情";
+    var statusClass = "status-" + Model.CurrentStatus;
+    var ops = (Model.AllowedOperations ?? new()).ToHashSet();
+    bool isConsumable = Model.HasReplaceCount;
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex align-items-start justify-content-between mb-1">
+            <div>
+                <div class="text-mono fw-600" style="font-size:18px;">@Model.ProjectCode</div>
+                <div class="small-muted">@Model.MoldName</div>
+            </div>
+            <span class="status-badge @statusClass">@Model.CurrentStatusName</span>
+        </div>
+    </div>
+</div>
+
+@if (Model.CurrentStatus == MoldStatus.Scrapped)
+{
+    <div class="scrap-banner">该资产已报废，无法进行任何操作</div>
+}
+
+@if (Model.HasUsageCount && (Model.NeedsWarning || Model.TotalRepairCount >= 11) && Model.CurrentStatus != MoldStatus.Scrapped)
+{
+    <div class="warn-banner">
+        <strong>⚠ 寿命预警</strong><br />
+        @if (Model.TotalRepairCount >= 11)
+        {
+            <text>累计维修次数已达 <strong>@Model.TotalRepairCount</strong> 次（阈值 11 次），请尽快安排换刀。</text>
+        }
+        else
+        {
+            <text>前次使用次数 <strong>@Model.LastUsageCount</strong> 万次已超过阈值（80 万次），剩余寿命 <strong>@Math.Max(0, 1200 - Model.TotalUsageCount)</strong> 万次，请尽快安排维修刀具。</text>
+        }
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">资产信息</div>
+    <div class="card-body">
+        <div class="info-row">
+            <span class="info-label">当前状态</span>
+            <span class="info-value">@Model.CurrentStatusName</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">资产编号</span>
+            <span class="info-value text-mono">@Model.ProjectCode</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">资产名称</span>
+            <span class="info-value">@Model.MoldName</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">资产分类</span>
+            <span class="info-value">@(Model.CategoryName ?? "-")</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">出厂日期</span>
+            <span class="info-value">@Model.FactoryDate.ToString("yyyy-MM-dd")</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">制造公司</span>
+            <span class="info-value">@(Model.ManufacturerName ?? "-")</span>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.PolarityName))
+        {
+            <div class="info-row">
+                <span class="info-label">正负极</span>
+                <span class="info-value">@Model.PolarityName</span>
+            </div>
+        }
+        @if (Model.HasUsageCount)
+        {
+            <div class="info-row">
+                <span class="info-label">累计上机次数</span>
+                <span class="info-value">@Model.TotalOnMachineCount</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">累计下机次数</span>
+                <span class="info-value">@Model.TotalOffMachineCount</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">累计返修次数</span>
+                <span class="info-value">@Model.TotalRepairCount</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">总使用次数</span>
+                <span class="info-value">@Model.TotalUsageCount 万次</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">前次使用次数</span>
+                <span class="info-value">@Model.LastUsageCount 万次</span>
+            </div>
+        }
+        @if (Model.HasReplaceCount)
+        {
+            <div class="info-row">
+                <span class="info-label">累计更换次数</span>
+                <span class="info-value">@Model.TotalReplaceCount 次</span>
+            </div>
+        }
+        @if (Model.HasDuration)
+        {
+            <div class="info-row">
+                <span class="info-label">本次已使用</span>
+                <span class="info-value">@(Model.UsageDurationDays.HasValue ? Model.UsageDurationDays.Value + " 天" : "-")</span>
+            </div>
+            @if (Model.InstalledAt.HasValue)
+            {
+                <div class="info-row">
+                    <span class="info-label">安装时间</span>
+                    <span class="info-value">@Model.InstalledAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                </div>
+            }
+            @if (Model.LastReplaceAt.HasValue)
+            {
+                <div class="info-row">
+                    <span class="info-label">上次更换时间</span>
+                    <span class="info-value">@Model.LastReplaceAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                </div>
+            }
+        }
+        <div class="info-row">
+            <span class="info-label">当前机台号</span>
+            <span class="info-value text-mono">@(string.IsNullOrEmpty(Model.CurrentMachineNo) ? "-" : Model.CurrentMachineNo)</span>
+        </div>
+    </div>
+</div>
+
+@if (ops.Count > 0 && Model.CurrentStatus != MoldStatus.Scrapped)
+{
+    <div class="card">
+        <div class="card-header">操作</div>
+        <div class="card-body">
+            @if (ops.Contains("OffMachine"))
+            {
+                <a class="btn btn-warning btn-action" asp-action="OffMachine" asp-route-id="@Model.Id">下机登记</a>
+            }
+            @if (ops.Contains("OnMachine"))
+            {
+                <a class="btn btn-success btn-action" asp-action="OnMachine" asp-route-id="@Model.Id">上机登记</a>
+            }
+            @if (ops.Contains("Repair"))
+            {
+                <a class="btn btn-primary btn-action" asp-action="Repair" asp-route-id="@Model.Id">返厂 / 维修</a>
+            }
+            @if (ops.Contains("ConfirmRepair"))
+            {
+                @if (Model.CurrentStatus == MoldStatus.InStock)
+                {
+                    <a class="btn btn-success btn-action" asp-action="ConfirmRepair" asp-route-id="@Model.Id">出库登记</a>
+                }
+                else
+                {
+                    <a class="btn btn-success btn-action" asp-action="ConfirmRepair" asp-route-id="@Model.Id">维修结果确认</a>
+                }
+            }
+            @if (ops.Contains("ChangeBlade"))
+            {
+                <a class="btn btn-info btn-action" asp-action="ChangeBlade" asp-route-id="@Model.Id">换刀（管理员）</a>
+            }
+            @if (ops.Contains("Replace"))
+            {
+                <a class="btn btn-warning btn-action" asp-action="Replace" asp-route-id="@Model.Id">更换登记</a>
+            }
+            @if (ops.Contains("Scrap"))
+            {
+                <a class="btn btn-danger btn-action" asp-action="Scrap" asp-route-id="@Model.Id">报废（管理员）</a>
+            }
+        </div>
+    </div>
+}
+
+<div class="mt-3">
+    <a class="btn btn-outline-secondary btn-action" asp-action="Index" asp-controller="Home" asp-area="Mobile">返回主页扫码</a>
+</div>

@@ -1,0 +1,30 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "登录";
+    Layout = "_Layout";
+}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="text-center mb-3">模具寿命管控系统</h4>
+                <form asp-action="Login" method="post" novalidate>
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="Account">账号</label>
+                        <input asp-for="Account" class="form-control" autocomplete="username" placeholder="请输入账号" />
+                        <span asp-validation-for="Account" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="Password">密码</label>
+                        <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" placeholder="请输入密码" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">登录</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

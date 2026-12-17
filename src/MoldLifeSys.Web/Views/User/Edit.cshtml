@@ -1,0 +1,56 @@
+@model UserSaveRequest
+@{
+    ViewData["Title"] = Model.Id is int id && id > 0 ? "编辑用户" : "新增用户";
+    var roles = (ViewBag.Roles as IReadOnlyDictionary<int, string>) ?? UserRole.All;
+}
+<div class="card">
+    <div class="card-header">@ViewData["Title"]</div>
+    <div class="card-body">
+        <form method="post" novalidate>
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Account">账号 <span class="text-danger">*</span></label>
+                    <input asp-for="Account" class="form-control" />
+                    <span asp-validation-for="Account" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="UserName">用户名 <span class="text-danger">*</span></label>
+                    <input asp-for="UserName" class="form-control" />
+                    <span asp-validation-for="UserName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Password">密码 @if (!(Model.Id > 0)) { <span class="text-danger">*</span> } else { <span class="small-muted">(留空表示不修改)</span> }</label>
+                    <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="Role">角色 <span class="text-danger">*</span></label>
+                    <select asp-for="Role" class="form-select">
+                        @foreach (var kv in roles)
+                        {
+                            <option value="@kv.Key" selected="@(Model.Role == kv.Key)">@kv.Value</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="IsEnabled">状态</label>
+                    <select asp-for="IsEnabled" class="form-select">
+                        <option value="true">启用</option>
+                        <option value="false">禁用</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" asp-for="Remark">备注</label>
+                    <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">取消</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

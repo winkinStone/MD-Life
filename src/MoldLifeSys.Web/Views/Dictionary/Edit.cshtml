@@ -1,0 +1,79 @@
+@model DictionarySaveRequest
+@{
+    ViewData["Title"] = Model.Id is int id && id > 0 ? "编辑字典项" : "新增字典项";
+    var types = (ViewBag.Types as IReadOnlyList<string>) ?? DictTypes.All.ToList();
+    var labels = (ViewBag.TypeLabels as IReadOnlyDictionary<string, string>) ?? DictTypes.Labels;
+    string LabelOf(string? t) => labels.TryGetValue(t ?? string.Empty, out var l) ? l : (t ?? string.Empty);
+    var isMachineNo = string.Equals(Model.DictType, DictTypes.MachineNo, StringComparison.OrdinalIgnoreCase);
+}
+<div class="card">
+    <div class="card-header">@ViewData["Title"]</div>
+    <div class="card-body">
+        <form method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="DictType">字典类型 <span class="text-danger">*</span></label>
+                    <select asp-for="DictType" class="form-select" id="dictTypeSelect">
+                        @foreach (var t in types)
+                        {
+                            <option value="@t" selected="@(Model.DictType == t)">@LabelOf(t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3" id="dictKeyWrap" style="display:@(isMachineNo ? "block" : "none")">
+                    <label class="form-label" asp-for="DictKey">机台号 <span class="text-danger">*</span></label>
+                    <input asp-for="DictKey" class="form-control" placeholder="如 M01" />
+                    <span asp-validation-for="DictKey" class="text-danger small"></span>
+                    <small class="form-text text-muted">机台号本身，需与上机操作填写的机台号一致。</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="DictValue">名称 <span class="text-danger">*</span></label>
+                    <input asp-for="DictValue" class="form-control" placeholder="易理解的中文名称" />
+                    <span asp-validation-for="DictValue" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="SortOrder">排序</label>
+                    <input asp-for="SortOrder" type="number" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" asp-for="IsEnabled">状态</label>
+                    <select asp-for="IsEnabled" class="form-select">
+                        <option value="true">启用</option>
+                        <option value="false">禁用</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" asp-for="Remark">备注</label>
+                    <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">取消</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // 切换字典类型时，按需显示/隐藏机台号(Key)输入框
+        (function () {
+            var sel = document.getElementById('dictTypeSelect');
+            var wrap = document.getElementById('dictKeyWrap');
+            var keyInput = document.querySelector('[name="DictKey"]');
+            if (!sel || !wrap) return;
+            function toggle() {
+                var isMachineNo = sel.value === '@DictTypes.MachineNo';
+                wrap.style.display = isMachineNo ? 'block' : 'none';
+                // 切换到非机台号类型时清空 Key 输入框，避免残留值被提交
+                // （Service 端会对非机台号类型的空 Key 自动用 DictValue 填充）
+                if (!isMachineNo && keyInput) keyInput.value = '';
+            }
+            sel.addEventListener('change', toggle);
+        })();
+    </script>
+}

@@ -1,0 +1,93 @@
+@model MoldDetailDto
+@{
+    ViewData["Title"] = $"资产详情 - {Model.ProjectCode}";
+}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>资产详情</span>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">返回列表</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless table-sm">
+                    <tr><td class="small-muted" style="width:35%">资产编号</td><td class="text-mono fw-600">@Model.ProjectCode</td></tr>
+                    <tr><td class="small-muted">资产名称</td><td>@Model.MoldName</td></tr>
+                    <tr><td class="small-muted">资产分类</td><td>@(Model.CategoryName ?? "-")</td></tr>
+                    <tr><td class="small-muted">出厂日期</td><td>@Model.FactoryDate.ToString("yyyy-MM-dd")</td></tr>
+                    <tr><td class="small-muted">制造公司</td><td>@(Model.ManufacturerName ?? "-")</td></tr>
+                    @if (!string.IsNullOrEmpty(Model.PolarityName))
+                    {
+                        <tr><td class="small-muted">正负极</td><td>@Model.PolarityName</td></tr>
+                    }
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless table-sm">
+                    <tr><td class="small-muted" style="width:35%">当前状态</td><td><span class="status-badge status-@Model.CurrentStatus">@Model.CurrentStatusName</span></td></tr>
+                    @if (Model.HasUsageCount)
+                    {
+                        <tr><td class="small-muted">总使用次数</td><td>@Model.TotalUsageCount 万次 / 1200</td></tr>
+                        <tr><td class="small-muted">前次使用次数</td><td>@Model.LastUsageCount 万次</td></tr>
+                        <tr><td class="small-muted">累计上机</td><td>@Model.TotalOnMachineCount 次</td></tr>
+                        <tr><td class="small-muted">累计下机</td><td>@Model.TotalOffMachineCount 次</td></tr>
+                        <tr><td class="small-muted">累计返修</td><td>@Model.TotalRepairCount 次</td></tr>
+                    }
+                    @if (Model.HasReplaceCount)
+                    {
+                        <tr><td class="small-muted">累计更换次数</td><td>@Model.TotalReplaceCount 次</td></tr>
+                    }
+                    @if (Model.HasDuration)
+                    {
+                        <tr><td class="small-muted">本次已使用</td><td>@(Model.UsageDurationDays.HasValue ? Model.UsageDurationDays.Value + " 天" : "-")</td></tr>
+                        @if (Model.InstalledAt.HasValue)
+                        {
+                            <tr><td class="small-muted">安装时间</td><td>@Model.InstalledAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td></tr>
+                        }
+                        @if (Model.LastReplaceAt.HasValue)
+                        {
+                            <tr><td class="small-muted">上次更换时间</td><td>@Model.LastReplaceAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td></tr>
+                        }
+                    }
+                    <tr><td class="small-muted">当前机台号</td><td class="text-mono">@(Model.CurrentMachineNo ?? "-")</td></tr>
+                </table>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Remark))
+        {
+            <div class="mt-3">
+                <div class="small-muted mb-1">备注</div>
+                <div class="border rounded p-2">@Model.Remark</div>
+            </div>
+        }
+        <div class="mt-3 small-muted">
+            建档时间：@Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") |
+            更新时间：@Model.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>该资产操作履历</span>
+                <a asp-controller="OperationLog" asp-action="Index" asp-route-ProjectCode="@Model.ProjectCode" class="btn btn-sm btn-outline-primary">查看全部</a>
+            </div>
+            <div class="card-body p-0">
+                <p class="small-muted p-3">点击「查看全部」可看该资产的完整生命周期操作记录。</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">快捷操作</div>
+            <div class="card-body">
+                <p class="small-muted">如需对资产执行上机/下机/更换等操作，请使用手机端扫码操作。</p>
+                <div class="d-flex gap-2">
+                    <a asp-controller="Machine" asp-action="Index" asp-route-ProjectCode="@Model.ProjectCode" class="btn btn-outline-primary btn-sm">查询所在机台</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

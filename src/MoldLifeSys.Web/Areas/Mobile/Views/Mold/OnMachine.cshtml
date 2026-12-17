@@ -1,0 +1,72 @@
+@model OnMachineFormViewModel
+@{
+    ViewData["Title"] = "上机登记";
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="small-muted">工程编号</div>
+        <div class="text-mono fw-600">@Model.ProjectCode</div>
+        <div class="small-muted">@Model.MoldName</div>
+        <div class="mt-2"><span class="status-badge status-2">@Model.CurrentStatusName</span></div>
+    </div>
+</div>
+
+@if (Model.NeedsWarning)
+{
+    <div class="warn-banner">
+        <strong>⚠ 寿命预警</strong><br />
+        该模具前次使用已达 <strong>@Model.LastUsageCount</strong> 万次，寿命即将到期，确认上机？
+        请勾选下方「我已知晓风险并确认上机」选项。
+    </div>
+}
+
+<div class="card">
+    <div class="card-header">上机表单</div>
+    <div class="card-body">
+        <form asp-action="OnMachine" method="post" novalidate>
+            <input type="hidden" asp-for="MoldId" />
+            <input type="hidden" asp-for="ProjectCode" />
+            <input type="hidden" asp-for="NeedsWarning" />
+            <input type="hidden" asp-for="LastUsageCount" />
+            <input type="hidden" asp-for="TotalUsageCount" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="info-row">
+                <span class="info-label">总使用次数</span>
+                <span class="info-value">@Model.TotalUsageCount 万次</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">剩余寿命</span>
+                <span class="info-value">@Math.Max(0, 1200 - Model.TotalUsageCount) 万次</span>
+            </div>
+
+            <div class="mt-3 mb-3">
+                <label class="form-label" asp-for="MachineNo">机台号<span class="text-danger">*</span></label>
+                <input asp-for="MachineNo" class="form-control" placeholder="请扫描或输入机台号" autocomplete="off" />
+                <span asp-validation-for="MachineNo" class="text-danger small"></span>
+            </div>
+
+            @if (Model.NeedsWarning)
+            {
+                <div class="form-check mb-3">
+                    <input class="form-check-input" asp-for="WarningConfirmed" type="checkbox" />
+                    <label class="form-check-label" asp-for="WarningConfirmed">我已知晓风险并确认上机</label>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Remark">备注（可选）</label>
+                <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-action mt-2">确认上机</button>
+        </form>
+    </div>
+</div>
+
+<a class="btn btn-outline-secondary btn-action" asp-action="Detail" asp-route-code="@Model.ProjectCode">返回详情</a>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

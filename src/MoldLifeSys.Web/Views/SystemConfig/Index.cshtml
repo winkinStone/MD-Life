@@ -1,0 +1,89 @@
+@{
+    ViewData["Title"] = "系统配置";
+    var all = (ViewBag.All as Dictionary<string, string>) ?? new();
+    var biz = (ViewBag.Biz as dynamic) ?? new { SingleUsageLimit = 100, TotalUsageLimit = 1200, WarningThreshold = 80 };
+    var qr = (ViewBag.Qr as dynamic) ?? new { UrlPrefix = "", PixelSize = 512, EccLevel = "H", SavePath = "" };
+}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">业务规则配置</div>
+            <div class="card-body">
+                <form method="post" asp-action="SaveBiz">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">单次使用次数上限（万次）</label>
+                        <input name="singleUsageLimit" type="number" value="@biz.SingleUsageLimit" class="form-control" />
+                        <div class="form-text">下机登记时单次使用次数不能超过该值。</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">总使用次数上限（万次）</label>
+                        <input name="totalUsageLimit" type="number" value="@biz.TotalUsageLimit" class="form-control" />
+                        <div class="form-text">达到此上限后模具禁止上机。</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">寿命预警阈值（万次）</label>
+                        <input name="warningThreshold" type="number" value="@biz.WarningThreshold" class="form-control" />
+                        <div class="form-text">前次使用次数达到此值时上机需二次确认。</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">二维码配置</div>
+            <div class="card-body">
+                <form method="post" asp-action="SaveQr">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">URL 前缀</label>
+                        <input name="urlPrefix" value="@qr.UrlPrefix" class="form-control" />
+                        <div class="form-text">二维码内容 = 前缀 + 资产编号。</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">像素尺寸</label>
+                        <input name="pixelSize" type="number" value="@qr.PixelSize" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">纠错级别</label>
+                        <select name="eccLevel" class="form-select">
+                            <option value="L" selected="@(qr.EccLevel == "L")">L (低)</option>
+                            <option value="M" selected="@(qr.EccLevel == "M")">M (中)</option>
+                            <option value="Q" selected="@(qr.EccLevel == "Q")">Q (较高)</option>
+                            <option value="H" selected="@(qr.EccLevel == "H")">H (高)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">本地保存路径</label>
+                        <input name="savePath" value="@qr.SavePath" class="form-control" />
+                        <div class="form-text">桌面端二维码生成程序的本地保存目录。</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">所有配置项</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                <tbody>
+                    @foreach (var kv in all.OrderBy(x => x.Key))
+                    {
+                        <tr><td class="text-mono">@kv.Key</td><td>@kv.Value</td></tr>
+                    }
+                    @if (!all.Any())
+                    {
+                        <tr><td colspan="2" class="empty-state">暂无运行时配置项</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

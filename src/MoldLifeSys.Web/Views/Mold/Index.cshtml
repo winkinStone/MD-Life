@@ -1,0 +1,206 @@
+@model PagedResult<MoldDetailDto>
+@{
+    ViewData["Title"] = "资产综合查询";
+    var q = (ViewBag.Query as MoldQueryRequest) ?? new MoldQueryRequest();
+    var manufacturers = (ViewBag.Manufacturers as List<DictionaryDto>) ?? new();
+    var polarities = (ViewBag.Polarities as List<DictionaryDto>) ?? new();
+    var categories = (ViewBag.Categories as List<DictionaryDto>) ?? new();
+    var statusList = (ViewBag.StatusList as IReadOnlyDictionary<int, string>) ?? MoldStatus.All;
+    int totalPages = (int)Math.Ceiling(Model.Total / (double)Model.PageSize);
+    string LifeClass(int total) => total >= 1120 ? "danger" : total >= 800 ? "warn" : "";
+    int LifePercent(int total) => Math.Min(100, total * 100 / 1200);
+}
+
+<div class="card">
+    <div class="card-header">筛选条件</div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" asp-controller="Mold" class="filter-form row g-2">
+            <div class="col-md-2">
+                <label class="form-label">资产编号</label>
+                <input name="ProjectCode" value="@q.ProjectCode" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">资产名称</label>
+                <input name="MoldName" value="@q.MoldName" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">制造公司</label>
+                <select name="ManufacturerId" class="form-select">
+                    <option value="">全部</option>
+                    @foreach (var d in manufacturers)
+                    {
+                        <option value="@d.Id" selected="@(q.ManufacturerId == d.Id)">@d.DictValue</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">正负极</label>
+                <select name="PolarityId" class="form-select">
+                    <option value="">全部</option>
+                    @foreach (var d in polarities)
+                    {
+                        <option value="@d.Id" selected="@(q.PolarityId == d.Id)">@d.DictValue</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">分类</label>
+                <select name="CategoryId" class="form-select">
+                    <option value="">全部</option>
+                    @foreach (var d in categories)
+                    {
+                        <option value="@d.Id" selected="@(q.CategoryId == d.Id)">@d.DictValue</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">当前状态</label>
+                <select name="CurrentStatus" class="form-select">
+                    <option value="">全部</option>
+                    @foreach (var kv in statusList)
+                    {
+                        <option value="@kv.Key" selected="@(q.CurrentStatus == kv.Key)">@kv.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">出厂日期起</label>
+                <input type="date" name="FactoryDateFrom" value="@(q.FactoryDateFrom?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">出厂日期止</label>
+                <input type="date" name="FactoryDateTo" value="@(q.FactoryDateTo?.ToString("yyyy-MM-dd"))" class="form-control" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">查询</button>
+                <a href="@Url.Action("Index")" class="btn btn-outline-secondary me-2">重置</a>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <a href="@Url.Action("Export", "Mold", new {
+                    ProjectCode=q.ProjectCode, MoldName=q.MoldName,
+                    ManufacturerId=q.ManufacturerId, PolarityId=q.PolarityId,
+                    CategoryId=q.CategoryId, CurrentStatus=q.CurrentStatus,
+                    FactoryDateFrom=q.FactoryDateFrom?.ToString("yyyy-MM-dd"),
+                    FactoryDateTo=q.FactoryDateTo?.ToString("yyyy-MM-dd")
+                })" class="btn btn-success">
+                    <span>&#128229;</span> 导出 Excel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>资产列表（共 @Model.Total 条）</span>
+        <span class="small-muted">第 @Model.PageIndex / @totalPages 页</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th>资产编号</th>
+                        <th>资产名称</th>
+                        <th>分类</th>
+                        <th>出厂日期</th>
+                        <th>制造公司</th>
+                        <th>正负极</th>
+                        <th>当前状态</th>
+                        <th>总使用次数</th>
+                        <th>前次使用</th>
+                        <th>累计更换</th>
+                        <th>当前机台</th>
+                        <th>累计上机</th>
+                        <th>累计下机</th>
+                        <th>累计返修</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.Items)
+                    {
+                        var lifeCls = LifeClass(m.TotalUsageCount);
+                        var pct = LifePercent(m.TotalUsageCount);
+                        <tr>
+                            <td class="text-mono">
+                                <a asp-action="Detail" asp-route-id="@m.Id">@m.ProjectCode</a>
+                            </td>
+                            <td>@m.MoldName</td>
+                            <td>@(m.CategoryName ?? "-")</td>
+                            <td class="text-nowrap">@m.FactoryDate.ToString("yyyy-MM-dd")</td>
+                            <td>@(m.ManufacturerName ?? "-")</td>
+                            <td>@(m.PolarityName ?? "-")</td>
+                            <td><span class="status-badge status-@m.CurrentStatus">@m.CurrentStatusName</span></td>
+                            <td>
+                                <div class="d-flex align-items-center" style="min-width:140px;">
+                                    <div class="life-progress me-2" style="width:80px;">
+                                        <div class="bar @lifeCls" style="width:@(pct)%;"></div>
+                                    </div>
+                                    <span class="small">@m.TotalUsageCount / 1200</span>
+                                </div>
+                            </td>
+                            <td>@m.LastUsageCount</td>
+                            <td>@(m.HasReplaceCount ? m.TotalReplaceCount + " 次" : "-")</td>
+                            <td class="text-mono">@(m.CurrentMachineNo ?? "-")</td>
+                            <td>@m.TotalOnMachineCount</td>
+                            <td>@m.TotalOffMachineCount</td>
+                            <td>@m.TotalRepairCount</td>
+                            <td>
+                                <a asp-action="Detail" asp-route-id="@m.Id" class="btn btn-sm btn-outline-primary">详情</a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="15" class="empty-state">无符合条件的资产记录</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="pager">
+            <div class="info">共 @Model.Total 条，每页 @Model.PageSize 条</div>
+            <nav>
+                <ul class="pagination pagination-sm">
+                    @if (Model.PageIndex > 1)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new {
+                            pageIndex = Model.PageIndex - 1, pageSize = Model.PageSize,
+                            ProjectCode=q.ProjectCode, MoldName=q.MoldName,
+                            ManufacturerId=q.ManufacturerId, PolarityId=q.PolarityId,
+                            CategoryId=q.CategoryId, CurrentStatus=q.CurrentStatus,
+                            FactoryDateFrom=q.FactoryDateFrom?.ToString("yyyy-MM-dd"),
+                            FactoryDateTo=q.FactoryDateTo?.ToString("yyyy-MM-dd")
+                        })">上一页</a></li>
+                    }
+                    @for (int i = Math.Max(1, Model.PageIndex - 4); i <= Math.Min(totalPages, Model.PageIndex + 4); i++)
+                    {
+                        <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                            <a class="page-link" href="@Url.Action("Index", new {
+                                pageIndex = i, pageSize = Model.PageSize,
+                                ProjectCode=q.ProjectCode, MoldName=q.MoldName,
+                                ManufacturerId=q.ManufacturerId, PolarityId=q.PolarityId,
+                                CategoryId=q.CategoryId, CurrentStatus=q.CurrentStatus,
+                                FactoryDateFrom=q.FactoryDateFrom?.ToString("yyyy-MM-dd"),
+                                FactoryDateTo=q.FactoryDateTo?.ToString("yyyy-MM-dd")
+                            })">@i</a>
+                        </li>
+                    }
+                    @if (Model.PageIndex < totalPages)
+                    {
+                        <li class="page-item"><a class="page-link" href="@Url.Action("Index", new {
+                            pageIndex = Model.PageIndex + 1, pageSize = Model.PageSize,
+                            ProjectCode=q.ProjectCode, MoldName=q.MoldName,
+                            ManufacturerId=q.ManufacturerId, PolarityId=q.PolarityId,
+                            CategoryId=q.CategoryId, CurrentStatus=q.CurrentStatus,
+                            FactoryDateFrom=q.FactoryDateFrom?.ToString("yyyy-MM-dd"),
+                            FactoryDateTo=q.FactoryDateTo?.ToString("yyyy-MM-dd")
+                        })">下一页</a></li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
